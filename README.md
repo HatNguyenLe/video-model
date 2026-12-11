@@ -116,3 +116,4 @@ ADMIN_TOKEN=dev uvicorn app.main:create_app --factory --reload --port 8000
 ```
 
 API docs: `http://localhost:8000/docs`.
+Designed by Mansooho
