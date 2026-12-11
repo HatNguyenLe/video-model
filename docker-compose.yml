@@ -1,0 +1,19 @@
+services:
+  video-model:
+    build: .
+    image: video-model-manager:latest
+    env_file: .env
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      # models/, datasets/, runs/ (checkpoint + LoRA) are stored here
+      - ${DATA_DIR:-./workspace}:/workspace
+    shm_size: "16gb"
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

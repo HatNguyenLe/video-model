@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Video Model Manager</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <h1>🎬 Video Model Manager</h1>
+    <nav id="tabs">
+      <button data-tab="system" class="active">Hệ thống</button>
+      <button data-tab="catalog">Danh mục model</button>
+      <button data-tab="hub">Tìm trên Hugging Face</button>
+      <button data-tab="models">Model đã clone</button>
+      <button data-tab="datasets">Dataset</button>
+      <button data-tab="finetune">Fine-tune</button>
+      <button data-tab="runs">Runs</button>
+    </nav>
+    <button id="logout" class="ghost" title="Xoá token đã lưu">🔑</button>
+  </header>
+
+  <div id="conn-banner" hidden>
+    ⚠️ Không kết nối được server. Hãy khởi động lại server (Windows: <code>scripts\run_local.ps1</code>, Linux: <code>scripts/run_server.sh</code>) rồi bấm
+    <button id="conn-retry" class="small ghost">Thử lại</button>
+  </div>
+
+  <main>
+    <section id="tab-system" class="tab active">
+      <h2>Tài nguyên server</h2>
+      <div id="system-info" class="cards"></div>
+      <h3>Quy trình gợi ý</h3>
+      <ol class="steps">
+        <li><b>Danh mục model</b>: so sánh và chọn model phù hợp với VRAM của bạn (gợi ý: Wan 2.1 1.3B hoặc LTX-Video để bắt đầu).</li>
+        <li><b>Clone</b> model về server (tiến độ hiển thị ở tab <i>Model đã clone</i>).</li>
+        <li><b>Dataset</b>: tải lên file zip gồm <code>video.mp4 + video.txt</code> (caption) hoặc clone dataset từ Hugging Face.</li>
+        <li><b>Fine-tune</b>: điền tham số, xem trước/chỉnh script, bấm chạy. Theo dõi log ở tab <i>Runs</i>.</li>
+      </ol>
+    </section>
+
+    <section id="tab-catalog" class="tab">
+      <div class="toolbar">
+        <h2>Danh mục model video mã nguồn mở</h2>
+        <label><input type="checkbox" id="only-ft" /> Chỉ model fine-tune được bằng finetrainers</label>
+      </div>
+      <div id="catalog-grid" class="grid"></div>
+    </section>
+
+    <section id="tab-hub" class="tab">
+      <h2>Tìm model trên Hugging Face</h2>
+      <form id="hub-form" class="toolbar">
+        <input id="hub-q" placeholder="Từ khoá, vd: wan, ltx, hunyuan, cogvideox..." />
+        <select id="hub-task">
+          <option value="text-to-video">text-to-video</option>
+          <option value="image-to-video">image-to-video</option>
+          <option value="video-to-video">video-to-video</option>
+          <option value="any">tất cả</option>
+        </select>
+        <button type="submit">Tìm</button>
+      </form>
+      <div class="toolbar">
+        <input id="hub-direct" placeholder="Hoặc nhập repo_id trực tiếp, vd: Wan-AI/Wan2.1-T2V-1.3B-Diffusers" />
+        <button id="hub-direct-btn">Kiểm tra &amp; clone</button>
+      </div>
+      <table id="hub-table" class="table"></table>
+    </section>
+
+    <section id="tab-models" class="tab">
+      <div class="toolbar"><h2>Model đã clone</h2><button id="models-refresh" class="ghost">↻ Làm mới</button></div>
+      <table id="models-table" class="table"></table>
+    </section>
+
+    <section id="tab-datasets" class="tab">
+      <h2>Dataset</h2>
+      <div class="two-col">
+        <form id="ds-upload" class="panel">
+          <h3>Tải lên file zip</h3>
+          <input name="name" placeholder="Tên dataset (vd: my-style)" required />
+          <input name="file" type="file" accept=".zip" required />
+          <button type="submit">Tải lên</button>
+          <progress id="ds-progress" max="100" value="0" hidden></progress>
+          <p class="hint">Định dạng hỗ trợ: <code>a.mp4 + a.txt</code>, <code>prompt.txt + videos.txt</code>, hoặc <code>metadata.csv</code> (cột <code>file_name</code>, <code>caption</code>).</p>
+        </form>
+        <form id="ds-clone" class="panel">
+          <h3>Clone dataset từ Hugging Face</h3>
+          <input name="name" placeholder="Tên dataset" required />
+          <input name="repo_id" placeholder="repo_id, vd: finetrainers/crush-smol" required />
+          <button type="submit">Clone</button>
+        </form>
+      </div>
+      <div class="toolbar"><h3>Danh sách</h3><button id="ds-refresh" class="ghost">↻ Làm mới</button></div>
+      <table id="ds-table" class="table"></table>
+    </section>
+
+    <section id="tab-finetune" class="tab">
+      <h2>Cấu hình fine-tune (finetrainers)</h2>
+      <form id="ft-form" class="form-grid">
+        <label>Tên run <input name="run_name" required placeholder="wan-mystyle-v1" /></label>
+        <label>Model (đã clone) <select name="repo_id" required></select></label>
+        <label>Kiến trúc finetrainers
+          <select name="model_name">
+            <option value="">(tự động theo danh mục)</option>
+            <option>wan</option><option>ltx_video</option><option>hunyuan_video</option><option>cogvideox</option>
+          </select>
+        </label>
+        <label>Dataset <select name="dataset" required></select></label>
+        <label>Kiểu huấn luyện
+          <select name="training_type"><option value="lora">LoRA (khuyến nghị)</option><option value="full-finetune">Full fine-tune</option></select>
+        </label>
+        <label>ID token (trigger word) <input name="id_token" placeholder="vd: MYSTYLE" /></label>
+        <label>Bucket (frames×cao×rộng; phân tách bằng ;) <input name="buckets" placeholder="để trống = mặc định theo model, vd 49x480x832" /></label>
+        <label>Train steps <input name="train_steps" type="number" value="3000" min="1" /></label>
+        <label>Learning rate <input name="lr" value="5e-5" /></label>
+        <label>Batch size <input name="batch_size" type="number" value="1" min="1" /></label>
+        <label>Gradient accumulation <input name="gradient_accumulation_steps" type="number" value="1" min="1" /></label>
+        <label>LoRA rank <input name="rank" type="number" value="32" min="1" /></label>
+        <label>LoRA alpha <input name="lora_alpha" type="number" value="32" min="1" /></label>
+        <label>Checkpoint mỗi N steps <input name="checkpointing_steps" type="number" value="500" min="1" /></label>
+        <label>Số GPU <input name="num_gpus" type="number" value="1" min="1" max="16" /></label>
+        <label>GPU IDs (CUDA_VISIBLE_DEVICES) <input name="gpu_ids" value="0" /></label>
+        <label>Report to <select name="report_to"><option>none</option><option>wandb</option></select></label>
+        <label class="wide">Prompt kiểm tra (mỗi dòng một prompt, để trống = không validate)
+          <textarea name="validation_prompts" rows="3"></textarea></label>
+        <label class="wide">Tham số bổ sung cho train.py <input name="extra_args" placeholder="vd: --enable_model_cpu_offload" /></label>
+        <div class="wide actions">
+          <button type="button" id="ft-preview">Xem trước script</button>
+        </div>
+      </form>
+      <div id="ft-preview-box" hidden>
+        <h3>train.sh (có thể chỉnh sửa trước khi chạy)</h3>
+        <textarea id="ft-script" rows="24" spellcheck="false"></textarea>
+        <details><summary>training.json</summary><pre id="ft-training-json"></pre></details>
+        <div class="actions">
+          <button id="ft-create-start">🚀 Tạo &amp; chạy</button>
+          <button id="ft-create-only" class="ghost">Chỉ tạo (chạy tay qua SSH)</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-runs" class="tab">
+      <div class="toolbar"><h2>Runs</h2><button id="runs-refresh" class="ghost">↻ Làm mới</button></div>
+      <table id="runs-table" class="table"></table>
+      <div id="run-detail" hidden>
+        <div class="toolbar"><h3 id="run-detail-title"></h3><label><input type="checkbox" id="log-follow" checked /> Tự cập nhật</label></div>
+        <pre id="run-log" class="log"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="login" class="overlay" hidden>
+    <form id="login-form" class="dialog">
+      <h3>Nhập token truy cập</h3>
+      <p class="hint">Server yêu cầu <code>ADMIN_TOKEN</code>. Giá trị nằm trong file <code>.env</code> ở thư mục dự án, hoặc trong đường dẫn in ra khi khởi động server.</p>
+      <input id="login-token" type="password" autocomplete="current-password" placeholder="ADMIN_TOKEN" />
+      <div id="login-error" class="err-text"></div>
+      <div class="actions"><button type="submit">Đăng nhập</button></div>
+    </form>
+  </div>
+
+  <div id="confirm" class="overlay" hidden>
+    <div class="dialog">
+      <p id="confirm-msg"></p>
+      <div class="actions">
+        <button id="confirm-ok" class="danger"></button>
+        <button id="confirm-cancel" class="ghost">Huỷ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+workspace
+.venv
+.env
+.git
+third_party
+**/__pycache__
+**/.pytest_cache

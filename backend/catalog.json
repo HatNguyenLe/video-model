@@ -1,0 +1,206 @@
+{
+  "_comment": "Danh mục model video mã nguồn mở. VRAM chỉ là ước lượng; 'finetune' = null nghĩa là finetrainers chưa hỗ trợ (vẫn clone được, tự dùng repo huấn luyện riêng).",
+  "models": [
+    {
+      "key": "wan2.1-t2v-1.3b",
+      "name": "Wan 2.1 T2V 1.3B",
+      "repo_id": "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
+      "family": "Wan",
+      "tasks": ["text-to-video"],
+      "params": "1.3B",
+      "license": "Apache-2.0",
+      "resolution": "480p (832x480)",
+      "vram_inference_gb": 10,
+      "vram_lora_gb": 24,
+      "recommended": true,
+      "notes": "Lựa chọn khởi đầu tốt nhất: nhẹ, giấy phép thương mại thoáng, LoRA chạy được trên 1 GPU 24GB.",
+      "finetune": {
+        "framework": "finetrainers",
+        "model_name": "wan",
+        "target_modules": "blocks.*(to_q|to_k|to_v|to_out.0)",
+        "buckets": [[49, 480, 832]]
+      }
+    },
+    {
+      "key": "wan2.1-t2v-14b",
+      "name": "Wan 2.1 T2V 14B",
+      "repo_id": "Wan-AI/Wan2.1-T2V-14B-Diffusers",
+      "family": "Wan",
+      "tasks": ["text-to-video"],
+      "params": "14B",
+      "license": "Apache-2.0",
+      "resolution": "480p / 720p",
+      "vram_inference_gb": 40,
+      "vram_lora_gb": 80,
+      "recommended": true,
+      "notes": "Chất lượng cao hơn nhiều, cần A100/H100 80GB để LoRA.",
+      "finetune": {
+        "framework": "finetrainers",
+        "model_name": "wan",
+        "target_modules": "blocks.*(to_q|to_k|to_v|to_out.0)",
+        "buckets": [[49, 480, 832]]
+      }
+    },
+    {
+      "key": "wan2.1-i2v-14b-480p",
+      "name": "Wan 2.1 I2V 14B 480P",
+      "repo_id": "Wan-AI/Wan2.1-I2V-14B-480P-Diffusers",
+      "family": "Wan",
+      "tasks": ["image-to-video"],
+      "params": "14B",
+      "license": "Apache-2.0",
+      "resolution": "480p",
+      "vram_inference_gb": 40,
+      "vram_lora_gb": 80,
+      "recommended": false,
+      "notes": "Ảnh -> video. Huấn luyện bằng DiffSynth-Studio hoặc musubi-tuner.",
+      "finetune": null
+    },
+    {
+      "key": "wan2.2-ti2v-5b",
+      "name": "Wan 2.2 TI2V 5B",
+      "repo_id": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
+      "family": "Wan",
+      "tasks": ["text-to-video", "image-to-video"],
+      "params": "5B",
+      "license": "Apache-2.0",
+      "resolution": "720p @24fps",
+      "vram_inference_gb": 24,
+      "vram_lora_gb": 40,
+      "recommended": true,
+      "notes": "720p trên GPU tầm trung. Huấn luyện bằng DiffSynth-Studio (finetrainers chưa hỗ trợ chính thức).",
+      "finetune": null
+    },
+    {
+      "key": "wan2.2-t2v-a14b",
+      "name": "Wan 2.2 T2V A14B (MoE)",
+      "repo_id": "Wan-AI/Wan2.2-T2V-A14B-Diffusers",
+      "family": "Wan",
+      "tasks": ["text-to-video"],
+      "params": "2x14B (MoE)",
+      "license": "Apache-2.0",
+      "resolution": "480p / 720p",
+      "vram_inference_gb": 80,
+      "vram_lora_gb": 80,
+      "recommended": false,
+      "notes": "Chất lượng hàng đầu nguồn mở, rất nặng (~120GB tải về). Huấn luyện bằng DiffSynth-Studio / musubi-tuner.",
+      "finetune": null
+    },
+    {
+      "key": "hunyuanvideo",
+      "name": "HunyuanVideo 13B",
+      "repo_id": "hunyuanvideo-community/HunyuanVideo",
+      "family": "HunyuanVideo",
+      "tasks": ["text-to-video"],
+      "params": "13B",
+      "license": "Tencent Hunyuan Community",
+      "resolution": "720p",
+      "vram_inference_gb": 45,
+      "vram_lora_gb": 80,
+      "recommended": false,
+      "notes": "Giấy phép hạn chế một số khu vực (EU/UK/Hàn Quốc) - đọc kỹ trước khi dùng thương mại.",
+      "finetune": {
+        "framework": "finetrainers",
+        "model_name": "hunyuan_video",
+        "target_modules": "(transformer_blocks|single_transformer_blocks).*(to_q|to_k|to_v|to_out.0)",
+        "buckets": [[49, 512, 768]]
+      }
+    },
+    {
+      "key": "ltx-video-2b",
+      "name": "LTX-Video 2B (0.9.x)",
+      "repo_id": "Lightricks/LTX-Video",
+      "family": "LTX-Video",
+      "tasks": ["text-to-video", "image-to-video"],
+      "params": "2B",
+      "license": "LTX-Video Open Weights",
+      "resolution": "768x512 @24fps",
+      "vram_inference_gb": 12,
+      "vram_lora_gb": 24,
+      "recommended": true,
+      "notes": "Rất nhanh. Repo gốc >300GB nên chỉ clone các thư mục Diffusers (~28GB).",
+      "allow_patterns": ["model_index.json", "scheduler/*", "text_encoder/*", "tokenizer/*", "transformer/*", "vae/*", "*.txt", "README.md"],
+      "finetune": {
+        "framework": "finetrainers",
+        "model_name": "ltx_video",
+        "target_modules": "transformer_blocks.*(to_q|to_k|to_v|to_out.0)",
+        "buckets": [[49, 512, 768]]
+      }
+    },
+    {
+      "key": "cogvideox-2b",
+      "name": "CogVideoX 2B",
+      "repo_id": "zai-org/CogVideoX-2b",
+      "family": "CogVideoX",
+      "tasks": ["text-to-video"],
+      "params": "2B",
+      "license": "Apache-2.0",
+      "resolution": "720x480 @8fps",
+      "vram_inference_gb": 10,
+      "vram_lora_gb": 18,
+      "recommended": false,
+      "notes": "Nhẹ nhất, phù hợp thử nghiệm pipeline; chất lượng thấp hơn Wan.",
+      "finetune": {
+        "framework": "finetrainers",
+        "model_name": "cogvideox",
+        "target_modules": "transformer_blocks.*(to_q|to_k|to_v|to_out.0)",
+        "buckets": [[49, 480, 720]]
+      }
+    },
+    {
+      "key": "cogvideox-5b",
+      "name": "CogVideoX 5B",
+      "repo_id": "zai-org/CogVideoX-5b",
+      "family": "CogVideoX",
+      "tasks": ["text-to-video"],
+      "params": "5B",
+      "license": "CogVideoX License",
+      "resolution": "720x480 @8fps",
+      "vram_inference_gb": 16,
+      "vram_lora_gb": 32,
+      "recommended": false,
+      "notes": "Giấy phép riêng của CogVideoX - kiểm tra điều khoản thương mại.",
+      "finetune": {
+        "framework": "finetrainers",
+        "model_name": "cogvideox",
+        "target_modules": "transformer_blocks.*(to_q|to_k|to_v|to_out.0)",
+        "buckets": [[49, 480, 720]]
+      }
+    },
+    {
+      "key": "cogvideox1.5-5b",
+      "name": "CogVideoX 1.5 5B",
+      "repo_id": "zai-org/CogVideoX1.5-5B",
+      "family": "CogVideoX",
+      "tasks": ["text-to-video"],
+      "params": "5B",
+      "license": "CogVideoX License",
+      "resolution": "1360x768 @16fps",
+      "vram_inference_gb": 24,
+      "vram_lora_gb": 48,
+      "recommended": false,
+      "notes": "Số frame phải có dạng 16N+1 (81, 161).",
+      "finetune": {
+        "framework": "finetrainers",
+        "model_name": "cogvideox",
+        "target_modules": "transformer_blocks.*(to_q|to_k|to_v|to_out.0)",
+        "buckets": [[81, 768, 1360]]
+      }
+    },
+    {
+      "key": "open-sora-v2",
+      "name": "Open-Sora 2.0 (11B)",
+      "repo_id": "hpcai-tech/Open-Sora-v2",
+      "family": "Open-Sora",
+      "tasks": ["text-to-video", "image-to-video"],
+      "params": "11B",
+      "license": "Apache-2.0",
+      "resolution": "256p / 768p",
+      "vram_inference_gb": 60,
+      "vram_lora_gb": 80,
+      "recommended": false,
+      "notes": "Không phải định dạng Diffusers. Huấn luyện bằng repo github.com/hpcaitech/Open-Sora.",
+      "finetune": null
+    }
+  ]
+}
