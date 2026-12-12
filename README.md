@@ -73,6 +73,31 @@ bash scripts/setup_server.sh     # tạo .venv, cài torch cu124 + finetrainers 
 tmux new -s vmm 'bash scripts/run_server.sh'
 ```
 
+### CI/CD — tự deploy khi push lên `main`
+
+Workflow `.github/workflows/deploy.yml` chạy test trước, sau đó SSH vào server, cập nhật mã nguồn và khởi động lại ứng dụng trong tmux. Server cần có checkout của repo tại `/www/wwwroot/website/video-model`, nhánh `main`, môi trường `.venv`, file `.env`, cùng `tmux` và `curl`. Tài khoản SSH dùng deploy cần quyền cập nhật thư mục dự án; nếu repo private, server cũng cần quyền đọc repo từ GitHub.
+
+Nếu chỉ chạy giao diện trên server chưa có GPU, tạo môi trường ứng dụng (không cài gói huấn luyện GPU) như sau:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+[ -f .env ] || cp .env.example .env
+```
+
+Đặt một `ADMIN_TOKEN` riêng trong `.env` trước khi mở giao diện ra mạng. Chạy ứng dụng lần đầu bằng `bash scripts/run_server.sh`.
+
+Trong **Settings → Secrets and variables → Actions**, tạo các repository secrets sau:
+
+- `DEPLOY_HOST`: IP hoặc hostname của server.
+- `DEPLOY_USER`: tài khoản SSH deploy.
+- `DEPLOY_PORT`: cổng SSH (tuỳ chọn, mặc định `22`).
+- `DEPLOY_SSH_KEY`: private key riêng dành cho GitHub Actions; thêm public key tương ứng vào `authorized_keys` của tài khoản deploy.
+- `DEPLOY_KNOWN_HOSTS`: host key của server, xác minh fingerprint trước khi lưu.
+
+Sau khi cấu hình secrets, push lên `main` để chạy tự động; có thể chạy thủ công từ tab **Actions**. Không lưu private key, `ADMIN_TOKEN` hoặc `.env` trong repository.
+
 ### Bảo mật
 
 - Luôn đặt `ADMIN_TOKEN`. Giao diện có thể chạy script tuỳ ý trên server.
@@ -116,4 +141,4 @@ ADMIN_TOKEN=dev uvicorn app.main:create_app --factory --reload --port 8000
 ```
 
 API docs: `http://localhost:8000/docs`.
-Designed by Mansooho
+Designed by Mansooho Ng
